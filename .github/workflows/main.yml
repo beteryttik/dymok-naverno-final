@@ -25,20 +25,38 @@ jobs:
         with:
           gradle-version: '9.2.1'
 
-      - name: Unzip project archive
+      - name: Unzip main project archive
         run: |
-          ZIP=$(ls *.zip 2>/dev/null | head -n 1)
+          ZIP=$(ls *.zip 2>/dev/null | grep -v fix | head -n 1)
           if [ -f "$ZIP" ]; then
-            unzip -o "$ZIP" -d .
-            echo "Распакован архив: $ZIP"
+            unzip -o "$ZIP" \
+              -x 'src/main/java/com/klyzz1x/dymok/DymokMod.java' \
+                 'src/main/java/com/klyzz1x/dymok/entity/DymokEntity.java' \
+                 'src/main/java/com/klyzz1x/dymok/dialog/DialogueManager.java' \
+                 'src/main/java/com/klyzz1x/dymok/client/DymokClient.java' \
+                 'src/main/java/com/klyzz1x/dymok/client/DymokRenderState.java' \
+                 'src/main/java/com/klyzz1x/dymok/client/model/DymokModel.java' \
+                 'src/main/java/com/klyzz1x/dymok/client/render/DymokRenderer.java' \
+              -d .
+            echo "Распакован архив: $ZIP (исключены Java-файлы фикса)"
           else
-            echo "Зипка не найдена — работаем с файлами репозитория"
+            echo "Основная зипка не найдена — работаем с файлами репозитория"
           fi
+
+      - name: Unzip fix archive (if present)
+        run: |
+          for P in Dymok-fix-*.zip; do
+            if [ -f "$P" ]; then
+              unzip -o "$P" -d .
+              echo "Применён фикс: $P"
+            fi
+          done
 
       - name: Verify project structure
         run: |
           test -f gradle.properties || { echo "gradle.properties не найден!"; exit 1; }
           test -f build.gradle || { echo "build.gradle не найден!"; exit 1; }
+          test -f src/main/java/com/klyzz1x/dymok/DymokMod.java || { echo "DymokMod.java не найден!"; exit 1; }
 
       - name: Build with Gradle
         run: gradle build --no-daemon --stacktrace
